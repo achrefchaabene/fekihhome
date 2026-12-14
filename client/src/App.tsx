@@ -96,6 +96,8 @@ function App() {
   const [productColors, setProductColors] = useState<ProductColor[]>(defaultProductColors);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [message, setMessage] = useState("");
+  const [productMessage, setProductMessage] = useState("");
+  const [savingProduct, setSavingProduct] = useState(false);
 
   const isAdmin = user?.role === "admin";
 
@@ -281,24 +283,32 @@ function App() {
   }
 
   function startEditProduct(product: Product) {
+    setProductMessage("");
     setEditingProduct(product);
     setProductColors(product.colors?.length ? product.colors : defaultProductColors);
     setAdminTab("products");
   }
 
   function cancelEditProduct() {
+    setProductMessage("");
     setEditingProduct(null);
     setProductColors(defaultProductColors);
   }
 
   async function handleSaveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (savingProduct) return;
+    setProductMessage("");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     form.set("colorNames", productColors.map((color) => color.name.trim()).filter(Boolean).join(","));
     const images = form.getAll("image").filter((file) => file instanceof File && file.size > 0);
     if (images.length > 10) {
-      setMessage("Vous pouvez choisir jusqu'a 10 images par produit.");
+      setProductMessage("Vous pouvez choisir jusqu'a 10 images par produit.");
+      return;
+    }
+    if (images.some((file) => file instanceof File && file.size > 12 * 1024 * 1024)) {
+      setProductMessage("Chaque photo doit faire 12 Mo maximum.");
       return;
     }
     if (!images.length) form.delete("image");
@@ -309,15 +319,16 @@ function App() {
     const promotionPrice = Number(form.get("promotionPrice") || 0);
 
     if (purchasePrice >= sellingPrice) {
-      setMessage("Le prix d'achat doit etre inferieur au prix a vendre.");
+      setProductMessage("Le prix d'achat doit etre inferieur au prix a vendre.");
       return;
     }
 
     if (promotionEnabled && (promotionPrice <= purchasePrice || promotionPrice >= sellingPrice)) {
-      setMessage("Le prix promotionnel doit etre entre le prix d'achat et le prix a vendre.");
+      setProductMessage("Le prix promotionnel doit etre entre le prix d'achat et le prix a vendre.");
       return;
     }
 
+    setSavingProduct(true);
     try {
       const saved = editingProduct
         ? await api.updateProduct(editingProduct._id, form)
@@ -328,12 +339,14 @@ function App() {
         }
         return [saved, ...current];
       });
-      setMessage(editingProduct ? "Produit modifie avec succes." : "Produit ajoute avec succes.");
+      setProductMessage(editingProduct ? "Produit modifie avec succes." : "Produit ajoute avec succes.");
       setEditingProduct(null);
       setProductColors(defaultProductColors);
       formElement.reset();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : editingProduct ? "Produit non modifie." : "Produit non ajoute.");
+      setProductMessage(error instanceof Error ? error.message : editingProduct ? "Produit non modifie." : "Produit non ajoute.");
+    } finally {
+      setSavingProduct(false);
     }
   }
 
@@ -774,7 +787,7 @@ function App() {
 
           {adminTab === "products" && (
             <>
-              <form className="productForm" key={editingProduct?._id || "new-product"} onSubmit={handleSaveProduct}>
+              <form className="productForm" key={editingProduct?._id || "new-product"} onSubmit={handleSaveProduct} onInvalid={(event) => setProductMessage(`Champ a verifier : ${(event.target as HTMLInputElement).placeholder || (event.target as HTMLInputElement).name}. ${(event.target as HTMLInputElement).validationMessage}`)} aria-busy={savingProduct}>
                 <div className="formIntro">
                   <span className="eyebrow">
                     {editingProduct ? <Pencil size={16} /> : <PackagePlus size={16} />}
@@ -835,9 +848,10 @@ function App() {
                   <input name="featured" type="checkbox" defaultChecked={editingProduct?.featured || false} disabled={!isAdmin} />
                   Mettre en avant
                 </label>
-                <button className="primary" type="submit" disabled={!isAdmin}>
+                {productMessage && <p className="notice" role="status" style={{ gridColumn: "1 / -1" }}>{productMessage}</p>}
+                <button className="primary" type="submit" disabled={!isAdmin || savingProduct}>
                   {editingProduct ? <Save size={18} /> : <PackagePlus size={18} />}
-                  {editingProduct ? "Sauvegarder" : "Ajouter le produit"}
+                  {savingProduct ? "Envoi en cours..." : editingProduct ? "Sauvegarder" : "Ajouter le produit"}
                 </button>
                 {editingProduct && (
                   <button className="secondary" type="button" onClick={cancelEditProduct}>
