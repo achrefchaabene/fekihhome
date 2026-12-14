@@ -58,6 +58,28 @@ function parseColors(body) {
   }));
 }
 
+async function uploadImages(files) {
+  const images = [];
+  try {
+    for (const file of files) {
+      const uploaded = await uploadToCloudinary(file);
+      images.push({ imageUrl: uploaded.secure_url, cloudinaryId: uploaded.public_id });
+    }
+    return images;
+  } catch (error) {
+    await removeImages(images);
+    throw error;
+  }
+}
+
+async function removeImages(images) {
+  await Promise.allSettled(images.map((image) => cloudinary.uploader.destroy(image.cloudinaryId)));
+}
+
+function storedImages(product) {
+  return product.images?.length ? product.images : [{ imageUrl: product.imageUrl, cloudinaryId: product.cloudinaryId }];
+}
+
 export async function listProducts(_request, response, next) {
   try {
     const products = await Product.find().sort({ createdAt: -1 });
@@ -68,12 +90,13 @@ export async function listProducts(_request, response, next) {
 }
 
 export async function createProduct(request, response, next) {
+  let images = [];
   try {
-    if (!request.file) {
+    if (!request.files?.length) {
       return response.status(400).json({ message: "Image produit requise." });
     }
 
-    const uploaded = await uploadToCloudinary(request.file);
+    images = await uploadImages(request.files);
     const product = await Product.create({
       name: request.body.name,
       description: request.body.description,
@@ -87,17 +110,20 @@ export async function createProduct(request, response, next) {
       colors: parseColors(request.body),
       stock: Number(request.body.stock),
       featured: request.body.featured === "on" || request.body.featured === "true",
-      imageUrl: uploaded.secure_url,
-      cloudinaryId: uploaded.public_id
+      imageUrl: images[0].imageUrl,
+      cloudinaryId: images[0].cloudinaryId,
+      images
     });
 
     response.status(201).json(product);
   } catch (error) {
+    await removeImages(images);
     next(error);
   }
 }
 
 export async function updateProduct(request, response, next) {
+  let newImages = [];
   try {
     const product = await Product.findById(request.params.id);
 
@@ -133,16 +159,20 @@ export async function updateProduct(request, response, next) {
         ? request.body.featured === "on" || request.body.featured === "true" || request.body.featured === true
         : product.featured;
 
-    if (request.file) {
-      await cloudinary.uploader.destroy(product.cloudinaryId);
-      const uploaded = await uploadToCloudinary(request.file);
-      product.imageUrl = uploaded.secure_url;
-      product.cloudinaryId = uploaded.public_id;
+    const previousImages = storedImages(product);
+    if (request.files?.length) {
+      newImages = await uploadImages(request.files);
+      product.images = newImages;
+      product.imageUrl = newImages[0].imageUrl;
+      product.cloudinaryId = newImages[0].cloudinaryId;
     }
 
     await product.save();
+    if (newImages.length) await removeImages(previousImages);
+    newImages = [];
     response.json(product);
   } catch (error) {
+    await removeImages(newImages);
     next(error);
   }
 }
@@ -155,8 +185,9 @@ export async function deleteProduct(request, response, next) {
       return response.status(404).json({ message: "Produit introuvable." });
     }
 
-    await cloudinary.uploader.destroy(product.cloudinaryId);
+    const images = storedImages(product);
     await product.deleteOne();
+    await removeImages(images);
     response.json({ message: "Produit supprime." });
   } catch (error) {
     next(error);

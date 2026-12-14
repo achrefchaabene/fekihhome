@@ -91,12 +91,17 @@ function App() {
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedColors, setSelectedColors] = useState<Record<string, number>>({});
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [activeImage, setActiveImage] = useState(0);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productColors, setProductColors] = useState<ProductColor[]>(defaultProductColors);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [message, setMessage] = useState("");
 
   const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    setActiveImage(0);
+  }, [detailProduct?._id]);
 
   useEffect(() => {
     loadPublicData();
@@ -291,6 +296,12 @@ function App() {
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     form.set("colorNames", productColors.map((color) => color.name.trim()).filter(Boolean).join(","));
+    const images = form.getAll("image").filter((file) => file instanceof File && file.size > 0);
+    if (images.length > 10) {
+      setMessage("Vous pouvez choisir jusqu'a 10 images par produit.");
+      return;
+    }
+    if (!images.length) form.delete("image");
     form.set("colorHexes", productColors.map((color) => color.hex).join(","));
     const purchasePrice = Number(form.get("purchasePrice"));
     const sellingPrice = Number(form.get("sellingPrice"));
@@ -815,7 +826,11 @@ function App() {
                   </button>
                 </div>
                 <textarea name="description" placeholder="Description" defaultValue={editingProduct?.description || ""} required disabled={!isAdmin} />
-                <input name="image" type="file" accept="image/*" required={!editingProduct} disabled={!isAdmin} />
+                <label>
+                  Photos du produit (10 maximum, premiere photo principale)
+                  <input name="image" type="file" accept="image/*" multiple required={!editingProduct} disabled={!isAdmin} />
+                </label>
+                {editingProduct && <small>Sans selection, les photos actuelles sont conservees. Une nouvelle selection remplace toutes les photos.</small>}
                 <label className="check">
                   <input name="featured" type="checkbox" defaultChecked={editingProduct?.featured || false} disabled={!isAdmin} />
                   Mettre en avant
@@ -923,7 +938,18 @@ function App() {
             <button className="modalClose" onClick={() => setDetailProduct(null)} aria-label="Fermer">
               <X size={20} />
             </button>
-            <img src={productImageUrl(detailProduct.imageUrl, 1500)} alt={detailProduct.name} />
+            <section className="productGallery">
+              <img src={productImageUrl(detailProduct.images?.[activeImage]?.imageUrl || detailProduct.imageUrl, 1500)} alt={detailProduct.name} />
+              {(detailProduct.images?.length || 0) > 1 && (
+                <nav className="productThumbnails" aria-label="Photos du produit">
+                  {detailProduct.images?.map((image, index) => (
+                    <button type="button" key={image.imageUrl} onClick={() => setActiveImage(index)} aria-label={`Voir photo ${index + 1}`} aria-pressed={activeImage === index}>
+                      <img src={productImageUrl(image.imageUrl, 180)} alt={`${detailProduct.name} - photo ${index + 1}`} />
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </section>
             <div>
               <span className="category">{detailProduct.category}</span>
               <h2>{detailProduct.name}</h2>

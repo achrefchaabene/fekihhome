@@ -11,8 +11,8 @@ import { upload } from "../middleware/upload.js";
 const router = Router();
 
 router.get("/", listProducts);
-router.post("/", protect, requireAdmin, upload.single("image"), createProduct);
-router.put("/:id", protect, requireAdmin, upload.single("image"), updateProduct);
+router.post("/", protect, requireAdmin, upload.array("image", 10), createProduct);
+router.put("/:id", protect, requireAdmin, upload.array("image", 10), updateProduct);
 router.delete("/:id", protect, requireAdmin, deleteProduct);
 
 export default router;

@@ -1193,7 +1193,45 @@ p {
   width: min(100%, 980px);
 }
 
-.productModal img {
+.productGallery {
+  min-width: 0;
+}
+
+.productGallery > img {
+  display: block;
+  height: 420px;
+  object-fit: contain;
+  width: 100%;
+}
+
+.productThumbnails {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px;
+}
+
+.productThumbnails button {
+  background: white;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  flex: 0 0 64px;
+  padding: 2px;
+}
+
+.productThumbnails button[aria-pressed="true"] {
+  border-color: #1f6f5b;
+}
+
+.productModal .productThumbnails img {
+  display: block;
+  height: 60px;
+  min-height: 0;
+  object-fit: cover;
+  width: 100%;
+}
+
+.productModal > article > img {
   height: 100%;
   min-height: 420px;
   object-fit: cover;

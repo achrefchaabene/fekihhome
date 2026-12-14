@@ -70,6 +70,10 @@ const productSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    images: {
+      type: [{ imageUrl: { type: String, required: true }, cloudinaryId: { type: String, required: true } }],
+      default: []
+    },
     featured: {
       type: Boolean,
       default: false

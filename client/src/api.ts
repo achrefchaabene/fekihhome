@@ -18,6 +18,7 @@ export type Product = {
   price: number;
   stock: number;
   imageUrl: string;
+  images?: Array<{ imageUrl: string; cloudinaryId?: string }>;
   cloudinaryId?: string;
   featured: boolean;
 };
