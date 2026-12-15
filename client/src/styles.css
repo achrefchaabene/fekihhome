@@ -1034,6 +1034,14 @@ p {
   text-align: center;
 }
 
+.colorPhotoPreview {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid #d8d0c2;
+  border-radius: 6px;
+}
+
 .colorEditorRow input[type="color"] {
   cursor: pointer;
   min-height: 42px;

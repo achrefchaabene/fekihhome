@@ -381,9 +381,15 @@ function App() {
         }
         return [saved, ...current];
       });
-      setProductMessage(editingProduct ? "Produit modifie avec succes." : "Produit ajoute avec succes.");
-      setEditingProduct(null);
-      setProductColors(defaultProductColors);
+      const namedColors = productColors.filter((color) => color.name.trim());
+      const missingPhotoLinks = namedColors.some((color, index) =>
+        color.imageIndex != null && saved.colors?.[index]?.imageIndex !== color.imageIndex
+      );
+      setProductMessage(missingPhotoLinks
+        ? "Produit enregistre, mais le serveur n'a pas conserve les photos des couleurs. Deployez la derniere version du backend sur Render, puis modifiez ce produit pour associer ses photos aux couleurs."
+        : editingProduct ? "Produit modifie avec succes." : "Produit ajoute avec succes.");
+      setEditingProduct(missingPhotoLinks ? saved : null);
+      if (!missingPhotoLinks) setProductColors(defaultProductColors);
       setProductFiles([]);
       formElement.reset();
     } catch (error) {
@@ -877,6 +883,7 @@ function App() {
                           <option value="">Photo principale</option>
                           {editorPhotos.map((_, photoIndex) => <option key={photoIndex} value={photoIndex}>Photo {photoIndex + 1}</option>)}
                         </select>
+                        {editorPhotos[color.imageIndex ?? 0] && <img className="colorPhotoPreview" src={editorPhotos[color.imageIndex ?? 0]} alt={`Photo associee a ${color.name}`} />}
                       </label>
                       <button type="button" onClick={() => removeProductColor(index)} disabled={!isAdmin || productColors.length === 1}>
                         <Trash2 size={16} />
@@ -892,8 +899,13 @@ function App() {
                 <label>
                   Photos du produit (10 maximum, premiere photo principale)
                   <input name="image" type="file" accept="image/*" multiple required={!editingProduct} disabled={!isAdmin} onChange={(event) => {
-                    setProductFiles(Array.from(event.target.files || []));
-                    setProductColors((current) => current.map((color) => ({ ...color, imageIndex: undefined })));
+                    const files = Array.from(event.target.files || []);
+                    setProductFiles(files);
+                    const photoCount = files.length || (editingProduct?.images?.length || (editingProduct ? 1 : 0));
+                    setProductColors((current) => current.map((color) => ({
+                      ...color,
+                      imageIndex: color.imageIndex != null && color.imageIndex < photoCount ? color.imageIndex : undefined
+                    })));
                   }} />
                 </label>
                 {editorPhotos.length > 0 && <div className="editorPhotos" aria-label="Photos disponibles pour les couleurs">
