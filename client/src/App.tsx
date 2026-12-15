@@ -480,7 +480,7 @@ function App() {
             <Sparkles size={16} />
             Collection artisanale
           </span>
-          <h1>Lamsa</h1>
+          <h1>Fekih <span>Home</span></h1>
           <p dir="rtl" className="heroCopy">
             اكتشفي لمسة فريدة من الإبداع اليدوي: حقائب، إكسسوارات وقطع منزلية أنيقة
             تختارينها بسهولة وتطلبينها بسرعة.
@@ -496,7 +496,7 @@ function App() {
           </div>
         </div>
         <div className="heroMedia">
-          <img src="/home-hero.png" alt="" />
+          <img src="/home-hero.png" alt="Collection Fekih Home : sacs et accessoires artisanaux tunisiens" />
           <div className="heroMediaLabel">
             <span>Nouvelle sélection</span>
             <strong>Sacs & accessoires faits main</strong>
@@ -504,7 +504,7 @@ function App() {
         </div>
       </section>
 
-      <section className="signatureBand" aria-label="Services Lamsa">
+      <section className="signatureBand" aria-label="Services Fekih Home">
         <article>
           <strong>01</strong>
           <span>Choisir</span>
@@ -517,8 +517,8 @@ function App() {
         </article>
         <article>
           <strong>03</strong>
-          <span>Suivre</span>
-          <p>Commande reçue par l’admin, puis acceptée ou refusée depuis l’espace gestion.</p>
+          <span>Recevoir</span>
+          <p>Une sélection préparée avec soin, livrée chez vous partout en Tunisie.</p>
         </article>
       </section>
 

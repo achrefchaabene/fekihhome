@@ -134,15 +134,15 @@ main {
 
 .hero {
   background:
-    radial-gradient(circle at 18% 24%, rgba(196, 157, 91, 0.18), transparent 28%),
-    linear-gradient(135deg, #171412 0%, #2f2923 46%, #f7f3eb 46.2%, #f7f3eb 100%);
+    radial-gradient(ellipse at 12% 20%, rgba(196, 157, 91, 0.16), transparent 52%),
+    linear-gradient(120deg, #211d18, #332b23);
   color: #ffffff;
   display: grid;
   gap: clamp(28px, 5vw, 72px);
   grid-template-columns: minmax(0, 0.95fr) minmax(320px, 0.76fr);
-  min-height: calc(100vh - 74px);
+  min-height: 640px;
   overflow: hidden;
-  padding: clamp(54px, 7vw, 96px) clamp(18px, 4vw, 56px);
+  padding: clamp(36px, 5vw, 72px) clamp(18px, 5vw, 76px);
   position: relative;
 }
 
@@ -170,12 +170,19 @@ p {
 }
 
 h1 {
-  font-size: clamp(4.7rem, 12vw, 10.8rem);
-  font-weight: 950;
-  letter-spacing: 0;
-  line-height: 0.78;
-  margin-bottom: 30px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3.8rem, 7.5vw, 7.8rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  margin: 24px 0;
   max-width: 900px;
+}
+
+.hero h1 span {
+  color: #dfbd85;
+  display: block;
+  font-style: italic;
 }
 
 h2 {
@@ -195,14 +202,12 @@ p {
 
 .heroText p,
 .heroCopy {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  color: #eee2d2;
   font-size: clamp(1.05rem, 1.8vw, 1.34rem);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.9;
   max-width: 650px;
-  padding: 18px 20px;
+  padding: 0;
 }
 
 .heroStats {
@@ -248,7 +253,7 @@ p {
 }
 
 .hero .primary {
-  background: #ffffff;
+  background: #dfbd85;
   color: #171412;
 }
 
@@ -267,9 +272,9 @@ p {
   aspect-ratio: 0.88 / 1;
   align-self: center;
   background: #ffffff;
-  border: 10px solid rgba(255, 255, 255, 0.86);
-  border-radius: 0;
-  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.34);
+  border: 6px solid rgba(238, 226, 210, 0.5);
+  border-radius: 160px 160px 12px 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
   max-height: 680px;
   overflow: hidden;
   position: relative;
@@ -294,6 +299,26 @@ p {
   padding: 14px 16px;
   position: absolute;
   right: 18px;
+  border: 1px solid rgba(223, 189, 133, 0.3);
+  border-radius: 8px;
+}
+
+.heroActions a {
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.heroActions a:hover {
+  transform: translateY(-2px);
+}
+
+.heroActions a:focus-visible {
+  outline: 2px solid #dfbd85;
+  outline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroActions a { transition: none; }
+  .heroActions a:hover { transform: none; }
 }
 
 .heroMediaLabel span {
