@@ -57,6 +57,7 @@ const fallbackStats: OrderStats = {
 };
 
 const DELIVERY_FEE = 8;
+const PRODUCT_PHOTO_WIDTH = 900;
 
 function money(value: number) {
   return `${value.toFixed(2)} TND`;
@@ -71,7 +72,7 @@ function productImageUrl(url: string, width = 900) {
     return url;
   }
 
-  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto:best,dpr_auto,w_${width},c_limit/`);
+  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
 }
 
 function App() {
@@ -129,10 +130,6 @@ function App() {
     }
     return () => window.removeEventListener("fekihhome:session-expired", handleExpiredSession);
   }, []);
-
-  useEffect(() => {
-    setActiveImage(detailProduct ? selectedColor(detailProduct)?.imageIndex ?? 0 : 0);
-  }, [detailProduct?._id]);
 
   useEffect(() => {
     loadPublicData();
@@ -200,6 +197,11 @@ function App() {
   function selectedProductImage(product: Product) {
     const index = selectedColor(product)?.imageIndex;
     return index != null ? product.images?.[index]?.imageUrl || product.imageUrl : product.imageUrl;
+  }
+
+  function openProductDetails(product: Product) {
+    setActiveImage(selectedColor(product)?.imageIndex ?? 0);
+    setDetailProduct(product);
   }
 
   function selectProductColor(product: Product, index: number) {
@@ -619,10 +621,15 @@ function App() {
           </section>
 
           <section className="productGrid">
-            {filteredProducts.map((product) => (
+            {filteredProducts.map((product, productIndex) => (
               <article className="productCard" key={product._id}>
-                <button className="productImageButton" onClick={() => setDetailProduct(product)}>
-                  <img src={productImageUrl(selectedProductImage(product), 1000)} alt={`${product.name} ${selectedColor(product)?.name || ""}`} />
+                <button className="productImageButton" onClick={() => openProductDetails(product)}>
+                  <img
+                    src={productImageUrl(selectedProductImage(product), PRODUCT_PHOTO_WIDTH)}
+                    alt={`${product.name} ${selectedColor(product)?.name || ""}`}
+                    loading={productIndex < 4 ? "eager" : "lazy"}
+                    decoding="async"
+                  />
                   {product.promotion?.enabled && (
                     <span className="promoBadge">
                       <Tag size={14} />
@@ -632,7 +639,7 @@ function App() {
                 </button>
                 <div>
                   <span className="category">{product.category}</span>
-                  <button className="productTitle" onClick={() => setDetailProduct(product)}>{product.name}</button>
+                  <button className="productTitle" onClick={() => openProductDetails(product)}>{product.name}</button>
                   <p>{product.description}</p>
                   <div className="productMeta">
                     <span>{product.stock > 0 ? `${product.stock} en stock` : "Rupture"}</span>
@@ -658,7 +665,7 @@ function App() {
                       <strong>{money(productPrice(product))}</strong>
                     </div>
                     <div className="productActions">
-                      <button className="quietButton" onClick={() => setDetailProduct(product)}>
+                      <button className="quietButton" onClick={() => openProductDetails(product)}>
                         <Eye size={16} />
                       </button>
                       <button onClick={() => buyNow(product)} disabled={product.stock <= 0}>Acheter</button>
@@ -1021,12 +1028,17 @@ function App() {
               <X size={20} />
             </button>
             <section className="productGallery">
-              <img src={productImageUrl(detailProduct.images?.[activeImage]?.imageUrl || detailProduct.imageUrl, 1500)} alt={detailProduct.name} />
+              <img
+                src={productImageUrl(detailProduct.images?.[activeImage]?.imageUrl || detailProduct.imageUrl, PRODUCT_PHOTO_WIDTH)}
+                alt={detailProduct.name}
+                fetchPriority="high"
+                decoding="async"
+              />
               {(detailProduct.images?.length || 0) > 1 && (
                 <nav className="productThumbnails" aria-label="Photos du produit">
                   {detailProduct.images?.map((image, index) => (
                     <button type="button" key={image.imageUrl} onClick={() => setActiveImage(index)} aria-label={`Voir photo ${index + 1}`} aria-pressed={activeImage === index}>
-                      <img src={productImageUrl(image.imageUrl, 180)} alt={`${detailProduct.name} - photo ${index + 1}`} />
+                      <img src={productImageUrl(image.imageUrl, 120)} alt={`${detailProduct.name} - photo ${index + 1}`} loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </nav>
