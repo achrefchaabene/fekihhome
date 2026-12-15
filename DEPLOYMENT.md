@@ -55,3 +55,19 @@ CLIENT_URL=https://ton-site.vercel.app
 ```
 
 Puis redeployer l'API.
+
+## Nettoyage des photos Cloudinary
+
+La suppression d'un produit enregistre d'abord ses photos dans la collection MongoDB
+`imagecleanupjobs`, puis retire le produit. Le serveur traite ces taches en arriere-plan
+et demande aussi l'invalidation du cache CDN Cloudinary. Les photos encore referencees
+par un produit sont conservees.
+
+En cas d'echec, la tache reste en base : nouvelle tentative apres 30 secondes, puis
+delais croissants jusqu'a une heure maximum entre tentatives. Le worker verifie la file
+toutes les 30 secondes et reprend les taches au demarrage, y compris apres un redeploiement.
+Il nettoie aussi les anciennes photos remplacees lors d'une modification du produit.
+
+Le backend doit etre actif pour traiter la file : si Render suspend le service, les
+tentatives reprennent a son reveil. Aucun service ni variable supplementaire n'est requis.
+Les images deja orphelines avant ce changement ne sont pas retrouvees automatiquement.

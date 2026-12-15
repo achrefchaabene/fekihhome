@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import cloudinary from "../lib/cloudinary.js";
 import Product from "../models/Product.js";
+import { imageCleanup } from "../lib/imageCleanup.js";
 
 function uploadToCloudinary(file) {
   return new Promise((resolve, reject) => {
@@ -74,11 +75,12 @@ async function uploadImages(files) {
 }
 
 async function removeImages(images) {
-  await Promise.allSettled(images.map((image) => cloudinary.uploader.destroy(image.cloudinaryId)));
+  await imageCleanup.enqueue(images);
+  void imageCleanup.processPending();
 }
 
 function storedImages(product) {
-  return product.images?.length ? product.images : [{ imageUrl: product.imageUrl, cloudinaryId: product.cloudinaryId }];
+  return [...(product.images || []), { imageUrl: product.imageUrl, cloudinaryId: product.cloudinaryId }];
 }
 
 export async function listProducts(_request, response, next) {
@@ -168,9 +170,10 @@ export async function updateProduct(request, response, next) {
       product.cloudinaryId = newImages[0].cloudinaryId;
     }
 
+    if (newImages.length) await imageCleanup.enqueue(previousImages);
     await product.save();
-    if (newImages.length) await removeImages(previousImages);
     newImages = [];
+    void imageCleanup.processPending();
     response.json(product);
   } catch (error) {
     await removeImages(newImages);
@@ -187,8 +190,10 @@ export async function deleteProduct(request, response, next) {
     }
 
     const images = storedImages(product);
+    // Keep a durable cleanup record before removing the only image references.
+    await imageCleanup.enqueue(images);
     await product.deleteOne();
-    await removeImages(images);
+    void imageCleanup.processPending();
     response.json({ message: "Produit supprime." });
   } catch (error) {
     next(error);
