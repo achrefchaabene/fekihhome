@@ -990,7 +990,48 @@ p {
   align-items: center;
   display: grid;
   gap: 8px;
-  grid-template-columns: minmax(160px, 1fr) 54px auto;
+  grid-template-columns: minmax(0, 1fr) 54px auto;
+}
+
+.colorPhotoChoice {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / 3;
+  grid-row: 2;
+  font-size: 0.85rem;
+  color: #6a5d4f;
+}
+
+.colorEditorRow > button {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.editorPhotos {
+  display: flex;
+  gap: 12px;
+  grid-column: 1 / -1;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+
+.editorPhotos figure {
+  flex: 0 0 88px;
+  margin: 0;
+}
+
+.editorPhotos img {
+  width: 88px;
+  height: 88px;
+  border: 1px solid #d8d0c2;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.editorPhotos figcaption {
+  font-size: 0.8rem;
+  margin-top: 4px;
+  text-align: center;
 }
 
 .colorEditorRow input[type="color"] {

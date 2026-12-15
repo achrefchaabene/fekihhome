@@ -44,6 +44,7 @@ type CartItem = {
 type ProductColor = {
   name: string;
   hex: string;
+  imageIndex?: number;
 };
 
 const defaultProductColors: ProductColor[] = [{ name: "Noir", hex: "#171717" }];
@@ -94,12 +95,26 @@ function App() {
   const [activeImage, setActiveImage] = useState(0);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productColors, setProductColors] = useState<ProductColor[]>(defaultProductColors);
+  const [productFiles, setProductFiles] = useState<File[]>([]);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [message, setMessage] = useState("");
   const [productMessage, setProductMessage] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
 
   const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    const previews = productFiles.map((file) => URL.createObjectURL(file));
+    setPhotoPreviews(previews);
+    return () => previews.forEach((url) => URL.revokeObjectURL(url));
+  }, [productFiles]);
+
+  const editorPhotos = productFiles.length
+    ? photoPreviews
+    : editingProduct?.images?.length
+      ? editingProduct.images.map((image) => image.imageUrl)
+      : editingProduct ? [editingProduct.imageUrl] : [];
 
   useEffect(() => {
     function handleExpiredSession() {
@@ -116,7 +131,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    setActiveImage(0);
+    setActiveImage(detailProduct ? selectedColor(detailProduct)?.imageIndex ?? 0 : 0);
   }, [detailProduct?._id]);
 
   useEffect(() => {
@@ -182,6 +197,16 @@ function App() {
     return colors[selectedColors[product._id] || 0];
   }
 
+  function selectedProductImage(product: Product) {
+    const index = selectedColor(product)?.imageIndex;
+    return index != null ? product.images?.[index]?.imageUrl || product.imageUrl : product.imageUrl;
+  }
+
+  function selectProductColor(product: Product, index: number) {
+    setSelectedColors((current) => ({ ...current, [product._id]: index }));
+    if (detailProduct?._id === product._id) setActiveImage(product.colors?.[index]?.imageIndex ?? 0);
+  }
+
   function addToCart(product: Product) {
     const color = selectedColor(product);
     setCart((current) => {
@@ -195,7 +220,7 @@ function App() {
             : item
         );
       }
-      return [...current, { product, quantity: 1, colorName: color?.name, colorHex: color?.hex }];
+      return [...current, { product: { ...product, imageUrl: selectedProductImage(product) }, quantity: 1, colorName: color?.name, colorHex: color?.hex }];
     });
   }
 
@@ -297,6 +322,7 @@ function App() {
   }
 
   function startEditProduct(product: Product) {
+    setProductFiles([]);
     setProductMessage("");
     setEditingProduct(product);
     setProductColors(product.colors?.length ? product.colors : defaultProductColors);
@@ -304,6 +330,7 @@ function App() {
   }
 
   function cancelEditProduct() {
+    setProductFiles([]);
     setProductMessage("");
     setEditingProduct(null);
     setProductColors(defaultProductColors);
@@ -315,6 +342,7 @@ function App() {
     setProductMessage("");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
+    form.set("colors", JSON.stringify(productColors.map((color) => ({ ...color, name: color.name.trim() })).filter((color) => color.name)));
     form.set("colorNames", productColors.map((color) => color.name.trim()).filter(Boolean).join(","));
     const images = form.getAll("image").filter((file) => file instanceof File && file.size > 0);
     if (images.length > 10) {
@@ -356,6 +384,7 @@ function App() {
       setProductMessage(editingProduct ? "Produit modifie avec succes." : "Produit ajoute avec succes.");
       setEditingProduct(null);
       setProductColors(defaultProductColors);
+      setProductFiles([]);
       formElement.reset();
     } catch (error) {
       setProductMessage(error instanceof Error ? error.message : editingProduct ? "Produit non modifie." : "Produit non ajoute.");
@@ -587,7 +616,7 @@ function App() {
             {filteredProducts.map((product) => (
               <article className="productCard" key={product._id}>
                 <button className="productImageButton" onClick={() => setDetailProduct(product)}>
-                  <img src={productImageUrl(product.imageUrl, 1000)} alt={product.name} />
+                  <img src={productImageUrl(selectedProductImage(product), 1000)} alt={`${product.name} ${selectedColor(product)?.name || ""}`} />
                   {product.promotion?.enabled && (
                     <span className="promoBadge">
                       <Tag size={14} />
@@ -609,7 +638,7 @@ function App() {
                         <button
                           key={`${product._id}-${color.name}`}
                           className={selectedColors[product._id] === index || (!selectedColors[product._id] && index === 0) ? "active" : ""}
-                          onClick={() => setSelectedColors((current) => ({ ...current, [product._id]: index }))}
+                          onClick={() => selectProductColor(product, index)}
                           style={{ backgroundColor: color.hex }}
                           title={color.name}
                           aria-label={color.name}
@@ -842,6 +871,13 @@ function App() {
                     <div className="colorEditorRow" key={`${color.hex}-${index}`}>
                       <input value={color.name} onChange={(event) => updateProductColor(index, { name: event.target.value })} placeholder="Nom couleur" disabled={!isAdmin} />
                       <input type="color" value={color.hex} onChange={(event) => updateProductColor(index, { hex: event.target.value })} disabled={!isAdmin} />
+                      <label className="colorPhotoChoice">
+                        Photo pour {color.name || `couleur ${index + 1}`}
+                        <select aria-label={`Photo pour ${color.name || `couleur ${index + 1}`}`} value={color.imageIndex ?? ""} onChange={(event) => updateProductColor(index, { imageIndex: event.target.value === "" ? undefined : Number(event.target.value) })} disabled={!isAdmin}>
+                          <option value="">Photo principale</option>
+                          {editorPhotos.map((_, photoIndex) => <option key={photoIndex} value={photoIndex}>Photo {photoIndex + 1}</option>)}
+                        </select>
+                      </label>
                       <button type="button" onClick={() => removeProductColor(index)} disabled={!isAdmin || productColors.length === 1}>
                         <Trash2 size={16} />
                       </button>
@@ -855,8 +891,14 @@ function App() {
                 <textarea name="description" placeholder="Description" defaultValue={editingProduct?.description || ""} required disabled={!isAdmin} />
                 <label>
                   Photos du produit (10 maximum, premiere photo principale)
-                  <input name="image" type="file" accept="image/*" multiple required={!editingProduct} disabled={!isAdmin} />
+                  <input name="image" type="file" accept="image/*" multiple required={!editingProduct} disabled={!isAdmin} onChange={(event) => {
+                    setProductFiles(Array.from(event.target.files || []));
+                    setProductColors((current) => current.map((color) => ({ ...color, imageIndex: undefined })));
+                  }} />
                 </label>
+                {editorPhotos.length > 0 && <div className="editorPhotos" aria-label="Photos disponibles pour les couleurs">
+                  {editorPhotos.map((url, index) => <figure key={url}><img src={url} alt={`Photo ${index + 1}`} /><figcaption>Photo {index + 1}</figcaption></figure>)}
+                </div>}
                 {editingProduct && <small>Sans selection, les photos actuelles sont conservees. Une nouvelle selection remplace toutes les photos.</small>}
                 <label className="check">
                   <input name="featured" type="checkbox" defaultChecked={editingProduct?.featured || false} disabled={!isAdmin} />
@@ -988,7 +1030,7 @@ function App() {
                     <button
                       key={`${detailProduct._id}-detail-${color.name}`}
                       className={selectedColors[detailProduct._id] === index || (!selectedColors[detailProduct._id] && index === 0) ? "active" : ""}
-                      onClick={() => setSelectedColors((current) => ({ ...current, [detailProduct._id]: index }))}
+                      onClick={() => selectProductColor(detailProduct, index)}
                     >
                       <i style={{ backgroundColor: color.hex }} />
                       {color.name}

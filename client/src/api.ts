@@ -14,6 +14,7 @@ export type Product = {
   colors?: Array<{
     name: string;
     hex: string;
+    imageIndex?: number;
   }>;
   price: number;
   stock: number;

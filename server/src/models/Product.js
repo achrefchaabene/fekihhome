@@ -51,6 +51,11 @@ const productSchema = new mongoose.Schema(
             type: String,
             trim: true,
             default: "#1f6f5b"
+          },
+          imageIndex: {
+            type: Number,
+            min: 0,
+            validate: Number.isInteger
           }
         }
       ],
@@ -87,6 +92,10 @@ productSchema.virtual("price").get(function price() {
 });
 
 productSchema.pre("validate", function validatePrices(next) {
+  const imageCount = this.images?.length || 1;
+  if (this.colors.some((color) => color.imageIndex != null && color.imageIndex >= imageCount)) {
+    return next(new Error("La photo choisie pour une couleur est introuvable."));
+  }
   if (this.purchasePrice >= this.sellingPrice) {
     return next(new Error("Le prix d'achat doit etre inferieur au prix a vendre."));
   }

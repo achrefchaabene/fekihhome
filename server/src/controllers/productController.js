@@ -35,7 +35,8 @@ function parseColors(body) {
       if (Array.isArray(parsed)) {
         return parsed.filter((color) => color?.name).map((color) => ({
           name: String(color.name),
-          hex: String(color.hex || "#1f6f5b")
+          hex: String(color.hex || "#1f6f5b"),
+          ...(color.imageIndex != null ? { imageIndex: Number(color.imageIndex) } : {})
         }));
       }
     } catch {
