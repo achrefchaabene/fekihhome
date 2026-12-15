@@ -102,6 +102,20 @@ function App() {
   const isAdmin = user?.role === "admin";
 
   useEffect(() => {
+    function handleExpiredSession() {
+      setUser(null);
+      setMode("visitor");
+      setAuthMode("login");
+      setMessage("Session expiree ou invalide. Reconnectez-vous pour continuer.");
+    }
+    window.addEventListener("fekihhome:session-expired", handleExpiredSession);
+    if (readUser()) {
+      api.me().then(({ user: verifiedUser }) => setUser(verifiedUser)).catch(() => {});
+    }
+    return () => window.removeEventListener("fekihhome:session-expired", handleExpiredSession);
+  }, []);
+
+  useEffect(() => {
     setActiveImage(0);
   }, [detailProduct?._id]);
 

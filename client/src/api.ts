@@ -124,6 +124,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && token && path !== "/auth/login" && path !== "/auth/register") {
+      clearSession();
+      window.dispatchEvent(new Event("fekihhome:session-expired"));
+      throw new Error("Session expiree ou invalide. Reconnectez-vous pour continuer.");
+    }
     throw new Error(data?.message ?? "Une erreur est survenue.");
   }
 
@@ -131,6 +136,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  me: () => request<{ user: User }>("/auth/me"),
   listProducts: () => request<Product[]>("/products"),
   listCategories: () => request<Category[]>("/categories"),
   listOrders: () => request<Order[]>("/orders"),
