@@ -58,6 +58,19 @@ const fallbackStats: OrderStats = {
 
 const DELIVERY_FEE = 8;
 const PRODUCT_PHOTO_WIDTH = 900;
+const preparedPhotos = new Map<string, HTMLImageElement>();
+
+function prepareProductPhoto(url: string) {
+  const src = productImageUrl(url, PRODUCT_PHOTO_WIDTH);
+  if (preparedPhotos.has(src)) return;
+  // Keep a small decoded-image cache for products the visitor actually approaches.
+  const image = new Image();
+  image.decoding = "async";
+  image.src = src;
+  preparedPhotos.set(src, image);
+  if (preparedPhotos.size > 12) preparedPhotos.delete(preparedPhotos.keys().next().value!);
+  void image.decode().catch(() => preparedPhotos.delete(src));
+}
 
 function money(value: number) {
   return `${value.toFixed(2)} TND`;
@@ -622,7 +635,10 @@ function App() {
 
           <section className="productGrid">
             {filteredProducts.map((product, productIndex) => (
-              <article className="productCard" key={product._id}>
+              <article className="productCard" key={product._id}
+                onPointerEnter={() => prepareProductPhoto(selectedProductImage(product))}
+                onPointerDown={() => prepareProductPhoto(selectedProductImage(product))}
+                onFocusCapture={() => prepareProductPhoto(selectedProductImage(product))}>
                 <button className="productImageButton" onClick={() => openProductDetails(product)}>
                   <img
                     src={productImageUrl(selectedProductImage(product), PRODUCT_PHOTO_WIDTH)}
@@ -652,6 +668,8 @@ function App() {
                           key={`${product._id}-${color.name}`}
                           className={selectedColors[product._id] === index || (!selectedColors[product._id] && index === 0) ? "active" : ""}
                           onClick={() => selectProductColor(product, index)}
+                          onPointerEnter={() => prepareProductPhoto(product.images?.[color.imageIndex ?? 0]?.imageUrl || product.imageUrl)}
+                          onFocus={() => prepareProductPhoto(product.images?.[color.imageIndex ?? 0]?.imageUrl || product.imageUrl)}
                           style={{ backgroundColor: color.hex }}
                           title={color.name}
                           aria-label={color.name}
@@ -1032,7 +1050,7 @@ function App() {
                 src={productImageUrl(detailProduct.images?.[activeImage]?.imageUrl || detailProduct.imageUrl, PRODUCT_PHOTO_WIDTH)}
                 alt={detailProduct.name}
                 fetchPriority="high"
-                decoding="async"
+                decoding="sync"
               />
               {(detailProduct.images?.length || 0) > 1 && (
                 <nav className="productThumbnails" aria-label="Photos du produit">
